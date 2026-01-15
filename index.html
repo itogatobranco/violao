@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Violão – Jogo de Ritmo</title>
+
+<style>
+body{
+    background:#050505;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+}
+
+h1{ color:#4fc3ff; }
+
+#controls button{
+    padding:10px 16px;
+    margin:4px;
+    background:#4fc3ff;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+#game{
+    width:600px;
+    height:420px;
+    margin:30px auto;
+    border:3px solid #4fc3ff;
+    position:relative;
+    background:#111;
+}
+
+.note{
+    width:22px;
+    height:22px;
+    background:#00aaff;
+    border-radius:50%;
+    position:absolute;
+    left:520px;
+}
+
+.hit{
+    position:absolute;
+    width:100%;
+    height:4px;
+    background:#ff4444;
+    bottom:30px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎸 Violão – Jogo de Ritmo (Ritmo Natural)</h1>
+
+<div id="controls">
+    <button onclick="startBot(song1)">▶ Bot Play 1</button>
+    <button onclick="startLearn(song1)">🎵 Música 1</button><br>
+
+    <button onclick="startBot(song2)">▶ Bot Play 2</button>
+    <button onclick="startLearn(song2)">🎵 Música 2</button><br>
+
+    <button onclick="startBot(song3)">▶ Bot Play 3</button>
+    <button onclick="startLearn(song3)">🎵 Música 3</button><br>
+
+    <button onclick="startBot(song4)">▶ Bot Play 4</button>
+    <button onclick="startLearn(song4)">🎵 Música 4</button>
+</div>
+
+<div id="game">
+    <div class="hit"></div>
+</div>
+
+<script>
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+const ctx = new AudioContext();
+
+const baseFreq = [329.63,246.94,196,146.83,110,82.41];
+const game = document.getElementById("game");
+let notes = [], mode = "bot";
+
+const FALL_SPEED = 2.5; // pixels por frame
+
+function freq(s, f){ return baseFreq[s]*Math.pow(2,f/12); }
+
+function sound(f){
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type="triangle";
+    o.frequency.value=f;
+    g.gain.value=0.3;
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.45);
+}
+
+function spawn(string, fret){
+    const n = document.createElement("div");
+    n.className = "note";
+    n.style.top = (string*60+18)+"px";
+    n.style.left = "520px";
+    n.dataset.freq = freq(string, fret);
+    game.appendChild(n);
+    notes.push(n);
+}
+
+function loop(){
+    notes.forEach(n=>{
+        n.style.left = (n.offsetLeft - FALL_SPEED) + "px";
+        if(n.offsetLeft < 120){
+            if(mode==="bot"){
+                sound(n.dataset.freq);
+                n.remove();
+            }
+        }
+    });
+    notes = notes.filter(n=>n.parentNode);
+    requestAnimationFrame(loop);
+}
+
+document.addEventListener("click", ()=>{
+    if(mode==="learn" && notes.length){
+        sound(notes[0].dataset.freq);
+        notes[0].remove();
+    }
+});
+
+/* ===== FUNÇÕES DE START ===== */
+function startBot(song){
+    ctx.resume();
+    mode="bot"; notes=[];
+    game.querySelectorAll(".note").forEach(n=>n.remove());
+    let t = 0;
+    song.forEach(n=>{
+        setTimeout(()=>spawn(n.string, n.fret), t);
+        t += n.time; // tempo natural da música
+    });
+}
+
+function startLearn(song){
+    ctx.resume();
+    mode="learn"; notes=[];
+    game.querySelectorAll(".note").forEach(n=>n.remove());
+    let t = 0;
+    song.forEach(n=>{
+        setTimeout(()=>spawn(n.string, n.fret), t);
+        t += n.time;
+    });
+}
+
+/* ===== MÚSICAS ===== */
+/* Cada nota: {string:0-5, fret:X, time:ms} */
+
+const song1 = [
+{string:0,fret:13,time:300},{string:1,fret:13,time:300},{string:0,fret:13,time:300},{string:1,fret:13,time:300},
+{string:0,fret:13,time:300},{string:1,fret:13,time:300},{string:1,fret:11,time:300},{string:0,fret:13,time:300},
+{string:1,fret:9,time:300},{string:1,fret:11,time:300},{string:2,fret:13,time:300},{string:0,fret:1,time:300},
+{string:0,fret:10,time:300},{string:0,fret:11,time:300},{string:0,fret:13,time:300},{string:0,fret:10,time:300},
+{string:1,fret:11,time:300}
+];
+
+const song2 = [
+{string:0,fret:6,time:300},{string:0,fret:5,time:300},{string:1,fret:6,time:300},{string:2,fret:7,time:300},
+{string:2,fret:5,time:300},{string:2,fret:3,time:300},{string:3,fret:3,time:300},
+{string:0,fret:13,time:300},{string:1,fret:13,time:300},{string:3,fret:15,time:300},
+{string:2,fret:10,time:300},{string:3,fret:8,time:300},{string:3,fret:10,time:300},{string:4,fret:8,time:300},
+{string:2,fret:3,time:300},{string:2,fret:5,time:300},{string:2,fret:7,time:300},{string:2,fret:5,time:300},{string:2,fret:3,time:300}
+];
+
+const song3 = [
+{string:0,fret:2,time:300},{string:0,fret:0,time:300},{string:1,fret:0,time:300},{string:1,fret:4,time:300},{string:1,fret:4,time:300},{string:0,fret:0,time:300},
+{string:0,fret:2,time:300},{string:0,fret:0,time:300},{string:1,fret:0,time:300},{string:1,fret:4,time:300},{string:1,fret:4,time:300},
+{string:0,fret:0,time:300},{string:0,fret:4,time:300},{string:0,fret:2,time:300},{string:0,fret:0,time:300},{string:0,fret:2,time:300}
+];
+
+const song4 = [
+{string:0,fret:0,time:300},{string:0,fret:2,time:300},{string:0,fret:5,time:300},{string:0,fret:4,time:300},{string:0,fret:0,time:300},{string:0,fret:5,time:300},{string:0,fret:4,time:300},{string:0,fret:0,time:300},
+{string:1,fret:2,time:300},{string:1,fret:2,time:300},{string:1,fret:2,time:300},{string:1,fret:2,time:300},{string:1,fret:2,time:300},{string:1,fret:2,time:300},
+{string:0,fret:0,time:300},{string:0,fret:2,time:300},{string:0,fret:0,time:300},{string:0,fret:0,time:300},
+{string:0,fret:10,time:300},{string:1,fret:8,time:300},{string:1,fret:8,time:300},{string:1,fret:8,time:300},{string:0,fret:7,time:300},{string:1,fret:7,time:300}
+];
+
+loop();
+</script>
+
+</body>
+</html>
+feito por kauã
